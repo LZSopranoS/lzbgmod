@@ -2,7 +2,7 @@ BACKUP ~weidu_external/lzbgmod/backup~
 
 AUTHOR ~LZ~
 
-VERSION ~v8.2~
+VERSION ~v8.3~
 
 README ~lzbgmod/readme.txt~
 
@@ -228,8 +228,13 @@ END
 */
 
 BEGIN @42
-REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @21
+REQUIRE_PREDICATE GAME_IS ~bg2ee eet~ @1
 REQUIRE_COMPONENT ~EEex.tp2~ ~0~ @22
+
+ACTION_IF FILE_EXISTS_IN_GAME ~LZSHOP.STO~ THEN BEGIN
+	COPY_EXISTING ~LZSHOP.STO~ ~override~
+		REMOVE_STORE_ITEM ~LZDCPACT~
+END
 
 COPY ~lzbgmod/LZSHOP/lua/M_LZDCES.lua~   ~override~
 
