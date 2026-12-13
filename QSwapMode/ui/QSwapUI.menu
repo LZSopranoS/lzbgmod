@@ -1,0 +1,287 @@
+
+menu
+{
+	name 'QSWAP_OVERLAY'
+	align right top
+	offset -5 0
+	ignoreEsc
+
+	label
+	{
+		area 11 14 64 90
+		enabled "QSwap_IsEditableUnselected(0)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 14 64 90
+		enabled "QSwap_IsEditableSelected(0)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 14 64 90
+		enabled "QSwap_IsEditableSlot(0)"
+		text lua "QSwap_GetSlotLabel(0)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(0)"
+	}
+
+	label
+	{
+		area 11 106 64 90
+		enabled "QSwap_IsEditableUnselected(1)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 106 64 90
+		enabled "QSwap_IsEditableSelected(1)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 106 64 90
+		enabled "QSwap_IsEditableSlot(1)"
+		text lua "QSwap_GetSlotLabel(1)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(1)"
+	}
+
+	label
+	{
+		area 11 198 64 90
+		enabled "QSwap_IsEditableUnselected(2)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 198 64 90
+		enabled "QSwap_IsEditableSelected(2)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 198 64 90
+		enabled "QSwap_IsEditableSlot(2)"
+		text lua "QSwap_GetSlotLabel(2)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(2)"
+	}
+
+	label
+	{
+		area 11 290 64 90
+		enabled "QSwap_IsEditableUnselected(3)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 290 64 90
+		enabled "QSwap_IsEditableSelected(3)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 290 64 90
+		enabled "QSwap_IsEditableSlot(3)"
+		text lua "QSwap_GetSlotLabel(3)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(3)"
+	}
+
+	label
+	{
+		area 11 382 64 90
+		enabled "QSwap_IsEditableUnselected(4)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 382 64 90
+		enabled "QSwap_IsEditableSelected(4)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 382 64 90
+		enabled "QSwap_IsEditableSlot(4)"
+		text lua "QSwap_GetSlotLabel(4)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(4)"
+	}
+
+	label
+	{
+		area 11 474 64 90
+		enabled "QSwap_IsEditableUnselected(5)"
+		fill 100 20 110 50
+		rectangle 0
+		rectangle opacity 200
+	}
+	label
+	{
+		area 11 474 64 90
+		enabled "QSwap_IsEditableSelected(5)"
+		fill 55 120 200 165
+		rectangle 0
+		rectangle opacity 200
+	}
+	button
+	{
+		area 11 474 64 90
+		enabled "QSwap_IsEditableSlot(5)"
+		text lua "QSwap_GetSlotLabel(5)"
+		text style "qswap_portrait"
+		text align center center
+		action "QSwap_SelectSlot(5)"
+	}
+}
+
+menu
+{
+	name 'QSWAP_PICKER'
+	align right top
+	offset -100 14
+	ignoreEsc
+
+	label
+	{
+		area 0 0 170 550
+		fill 16 14 12 235
+		rectangle 0
+	}
+
+	label
+	{
+		area 10 10 150 20
+		text lua "QSwap_GetPickerTitle()"
+		text style "qswap_title"
+		text align center center
+	}
+
+	button
+	{
+		area 10 33 151 32
+		bam LZQSTBT1
+		text "恢复此位置"
+		text style "qswap_btn_rc"
+		text align center center
+		action "QSwap_SetReset()"
+	}
+
+	button
+	{
+		area 10 68 151 32
+		bam LZQSTBT1
+		text "空出此位置"
+		text style "qswap_btn_rc"
+		text align center center
+		action "QSwap_SetEmpty()"
+	}
+
+	label
+	{
+		area 10 103 19 19
+		bam LZQSTBT2
+		frame lua "qswapDropInventory and 2 or 0"
+	}
+	
+	button
+	{
+		area 10 103 19 19
+		action "QSwap_ToggleDrop()"
+	}
+	
+	label
+	{
+		area 34 97 127 30
+		text "离队时丢下所有装备"
+		text style "qswap_dhint"
+		text align left center
+	}
+
+	label
+	{
+		area 10 130 151 35
+		text lua "QSwap_GetEmptyListHint()"
+		text style "qswap_list"
+		text align center center
+	}
+
+	list
+	{
+		column
+		{
+			width 100
+			label
+			{
+				area 6 0 -1 -1
+				text lua "qswapPickerList[rowNumber].label"
+				text style "qswap_list"
+				text align left center
+			}
+		}
+		area 10 130 151 352
+		rowheight 32
+		table "qswapPickerList"
+		var qswapPickerSel
+		scrollbar 'GUISCRC'
+		action "QSwap_SelectPickerRow(qswapPickerSel)"
+	}
+
+	button
+	{
+		area 10 490 74 25
+		bam LZQSTBT4
+		text "取消"
+		text style "qswap_btn_cc"
+		text align center center
+		action "QSwap_Close()"
+	}
+	
+	button
+	{
+		area 87 490 74 25
+		bam LZQSTBT4
+		text "确认"
+		text style "qswap_btn_cc"
+		text align center center
+		action "QSwap_Confirm()"
+	}
+
+	button
+	{
+		area 10 518 151 23
+		bam LZQSTBT3
+		text lua "QSwap_GetHotkeyButtonText()"
+		text style "qswap_btn_hk"
+		text align center center
+		action "QSwap_StartBindHotkey()"
+	}
+}

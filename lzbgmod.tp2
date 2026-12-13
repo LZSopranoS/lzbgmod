@@ -2,7 +2,7 @@ BACKUP ~weidu_external/lzbgmod/backup~
 
 AUTHOR ~LZ~
 
-VERSION ~v8.3~
+VERSION ~v8.4~
 
 README ~lzbgmod/readme.txt~
 
@@ -156,14 +156,14 @@ INCLUDE ~lzbgmod/tpa/WORLDSCRIPT.tpa~
     STR_VAR script_file = ~lzbgmod/comp/BALDUR_DVCAR.BAF~
   END
 
-BEGIN @35
+BEGIN @33
 REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @21
 
 INCLUDE ~lzbgmod/LZKADUNFIX/LZKADUNFIX.tpa~
 
-BEGIN @40
+BEGIN @35
 REQUIRE_PREDICATE GAME_IS ~bg2ee eet~ @1
-REQUIRE_COMPONENT ~EEex.tp2~ ~0~ @41
+REQUIRE_COMPONENT ~EEex.tp2~ ~0~ @36
 //REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ (ID_OF_LABEL ~EEex.tp2~ ~B3-EEex-Main~) @41 //对应v1.0.0版EEex.tp2的1号组件，即WeiDu.log里的~EEEX/EEEX.TP2~ #0 #1 // EEex: v1.0.0
 
 ACTION_IF NOT FILE_EXISTS_IN_GAME ~LZAIRING.ITM~ THEN BEGIN
@@ -227,7 +227,7 @@ DELETE ~override/M_LZSPOT.lua~
 END
 */
 
-BEGIN @42
+BEGIN @40
 REQUIRE_PREDICATE GAME_IS ~bg2ee eet~ @1
 REQUIRE_COMPONENT ~EEex.tp2~ ~0~ @22
 
@@ -237,6 +237,18 @@ ACTION_IF FILE_EXISTS_IN_GAME ~LZSHOP.STO~ THEN BEGIN
 END
 
 COPY ~lzbgmod/LZSHOP/lua/M_LZDCES.lua~   ~override~
+
+BEGIN @41
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @21
+REQUIRE_COMPONENT ~EEex.tp2~ ~0~ @22
+
+COPY ~lzbgmod/LZSHOP/lua/M_LZQSWP.lua~ ~override~
+COPY ~lzbgmod/QSwapMode/are~ ~override~
+COPY ~lzbgmod/QSwapMode/bam~ ~override~
+
+COPY_EXISTING ~ui.menu~ ~override~
+	APPEND_FILE ~lzbgmod/QSwapMode/ui/QSwapUI.menu~
+BUT_ONLY
 
 //“升级速度调整”组件
 BEGIN @44 SUBCOMPONENT @43
