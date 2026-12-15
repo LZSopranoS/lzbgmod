@@ -211,13 +211,12 @@ menu
 		bam LZQSTBT2
 		frame lua "qswapDropInventory and 2 or 0"
 	}
-	
 	button
 	{
 		area 10 103 19 19
 		action "QSwap_ToggleDrop()"
 	}
-	
+
 	label
 	{
 		area 34 97 127 30
@@ -228,7 +227,7 @@ menu
 
 	label
 	{
-		area 10 130 151 35
+		area 10 130 150 35
 		text lua "QSwap_GetEmptyListHint()"
 		text style "qswap_list"
 		text align center center
@@ -247,7 +246,7 @@ menu
 				text align left center
 			}
 		}
-		area 10 130 151 352
+		area 10 130 150 352
 		rowheight 32
 		table "qswapPickerList"
 		var qswapPickerSel
@@ -273,6 +272,78 @@ menu
 		text style "qswap_btn_cc"
 		text align center center
 		action "QSwap_Confirm()"
+	}
+
+	button
+	{
+		area 10 518 151 23
+		bam LZQSTBT3
+		text "设置"
+		text style "qswap_btn_hk"
+		text align center center
+		action "QSwap_OpenManage()"
+	}
+}
+
+menu
+{
+	name 'QSWAP_MANAGE'
+	align right top
+	offset -100 14
+	ignoreEsc
+
+	label
+	{
+		area 0 0 170 550
+		fill 16 14 12 235
+		rectangle 0
+	}
+
+	label
+	{
+		area 10 12 150 26
+		text "^4队友名单管理"
+		text style "qswap_title2"
+		text align center center
+	}
+
+	label
+	{
+		area 10 40 150 22
+		text lua "QSwap_GetManageEmptyHint()"
+		text style "qswap_hint2"
+		text align center center
+	}
+
+	list
+	{
+		column
+		{
+			width 100
+			label
+			{
+				area 6 0 -1 -1
+				text lua "qswapManageList[rowNumber].label"
+				text style "qswap_list"
+				text align left center
+			}
+		}
+		area 10 65 150 416
+		rowheight 32
+		table "qswapManageList"
+		var qswapManageSel
+		scrollbar 'GUISCRC'
+		action "QSwap_ToggleManageRow(qswapManageSel)"
+	}
+
+	button
+	{
+		area 10 490 151 25
+		bam LZQSTBT5
+		text "返回"
+		text style "qswap_btn_cc"
+		text align center center
+		action "QSwap_CloseManage()"
 	}
 
 	button

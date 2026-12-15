@@ -3,32 +3,39 @@
 -- 基础配置区
 -- ==========================================
 QSwap_HotkeyName = "v"         -- 默认开关快捷键（仅在首次未保存过自定义按键时生效）
-QSwap_SafeArea   = "LZQXHW"    -- 队友休息区/小黑屋所在地图代码（不区分大小写）
-QSwap_SafePoint  = "[260.520]" -- 离队队友传送回安全区后的落点坐标
+QSwap_SafeArea   = "LZQXHW"    -- 队友安全区（小黑屋）地图代码（不区分大小写，对应 LZQXHW.ARE）
+QSwap_SafePoint  = "[260.520]" -- 离队队友传送回安全区后的坐标
 QSwap_DirectJoin = true        -- true = JoinParty() 入队（类似 Ctrl+Q），false = 走确认对话入队，对话模式保证每次加入后KickedOut类变量归0，否则正常离队再JoinParty()直接加入后会出现KickedOut类变量不为0的情况。
+                               -- true = 安全区(LZQXHW)内直接 JoinParty() 入队，非安全区自动走对话入队；false = 无论在哪个地图都强制走对话入队。
+
+QSwap_ColorDirect = "^D"       -- UI 列表中“直接入队”队友名字的颜色
+QSwap_ColorDialog = ""         -- UI 列表中“对话入队”队友名字保持原色（留空即可）
+QSwap_CombatRange = 700        -- 战斗检测半径（像素，448 为原版角色标准视野范围）
 
 -- ==========================================
 -- 自动检测当前字体（基于 Infinity_GetContentHeight 行高比对）
 -- ==========================================
-QSwap_FontDelta = nil            -- nil = 自动识别；也可手动填数字 0 / 2 / -1 强制指定
-QSwap_DebugFont = false          -- true = 打开面板时在消息栏打印实测行高 h 及命中结果；正常使用设为 false
+QSwap_FontDelta = nil          -- nil = 自动识别；也可手动填数字（如 0 / 2 / -1）强制指定
+QSwap_DebugFont = false        -- true = 首次打开面板时在消息栏打印实测行高 h；正常使用设为 false
 
-local QSwap_SimSunH = 456        -- BG2EE 原版宋体在 30pt 下的 10 行实测高度
-local QSwap_NotoH   = 406        -- EET 思源黑体在 30pt 下的 10 行实测高度
+local QSwap_SimSunH = 456      -- BG2EE 原版宋体在 30pt 下的 10 行实测高度
+local QSwap_NotoH   = 406      -- EET 思源黑体在 30pt 下的 10 行实测高度
 
 local QSwap_ProbeText = "测\n测\n测\n测\n测\n测\n测\n测\n测\n测"    -- 10 行固定文本，用来放大字体行距差异
-local qswapFontChecked  = false   -- 标记本次游戏运行是否已完成字体检测，避免重复检测
-local qswapDebugFontMsg = nil     -- 暂存调试信息（因为顶层加载时消息栏可能尚未显示，延迟到首次打开面板输出）
+local qswapFontChecked  = false    -- 标记本次游戏运行是否已完成字体检测，避免重复检测
+local qswapDebugFontMsg = nil      -- 暂存调试信息（因为顶层加载时消息栏可能尚未显示，延迟到首次打开面板输出）
 
--- 面板各控件对应的基础字体样式表（以BG2EE原版宋体视觉效果为基准）
+-- 面板各控件对应的基础字体样式表（以原版宋体为基准字号，notoExtra 为思源黑体额外追加字号）
 local qswapBaseStyles = {
-    { name = 'qswap_portrait', base = 'normal', pt = 11, useDelta = true, notoExtra = 2 },   -- 头像格文字，思源黑体额外加2(11+2+2)
-    { name = 'qswap_title',    base = 'normal', pt = 13, useDelta = true },   -- 标题
-    { name = 'qswap_btn_rc',   base = 'button', pt =  8, useDelta = true },   -- 恢复 / 空出按钮
-    { name = 'qswap_dhint',    base = 'normal', pt = 10, useDelta = true },   -- 丢装备提示
-    { name = 'qswap_list',     base = 'normal', pt = 16, useDelta = true },   -- 空列表提示与候选队友列表
-    { name = 'qswap_btn_cc',   base = 'button', pt =  7, useDelta = true },   -- 确认 / 取消按钮
-    { name = 'qswap_btn_hk',   base = 'button', pt =  6, useDelta = true },   -- 快捷键绑定按钮
+    { name = 'qswap_portrait', base = 'normal', pt = 11, useDelta = true, notoExtra = 2 }, -- 头像格：宋体 11，思源黑体 11+2+2=15
+    { name = 'qswap_title',    base = 'normal', pt = 13, useDelta = true },                -- 标题
+    { name = 'qswap_btn_rc',   base = 'button', pt =  8, useDelta = true },                -- 恢复 / 空出按钮
+    { name = 'qswap_dhint',    base = 'normal', pt = 10, useDelta = true },                -- 丢装备提示
+    { name = 'qswap_list',     base = 'normal', pt = 16, useDelta = true },                -- 空列表提示与候选队友列表
+    { name = 'qswap_btn_cc',   base = 'button', pt =  7, useDelta = true },                -- 确认 / 取消 / 返回按钮
+    { name = 'qswap_btn_hk',   base = 'button', pt =  6, useDelta = true },                -- 设置 / 快捷键按钮
+    { name = 'qswap_title2',   base = 'normal', pt = 14, useDelta = true },                -- 管理面板标题
+    { name = 'qswap_hint2',    base = 'normal', pt = 11, useDelta = true },                -- 管理面板提示
 }
 
 -- 基于原版样式（normal/button）克隆出自定义样式，并锁定边距和禁用系统字体缩放滑块
@@ -63,7 +70,7 @@ end
 local function QSwap_EnsureFontDetected()
     if qswapFontChecked then return end
 
-    -- 1. 如果用户手动指定了 QSwap_FontDelta，则跳过自动测高
+	-- 1. 如果用户手动指定了 QSwap_FontDelta，则跳过自动测高
     if type(QSwap_FontDelta) == "number" then
         local pad = (QSwap_FontDelta == 0) and {0, 0, 0, 0} or {5, 0, 0, 0}
         QSwap_ApplyFontDelta(QSwap_FontDelta, pad)
@@ -71,17 +78,17 @@ local function QSwap_EnsureFontDetected()
         return
     end
 
-    -- 2. 调用引擎测量 10 行 30pt 文本的像素高度（useFontZoom 固定传 0，不受游戏文字缩放影响）
+	-- 2. 调用引擎测量 10 行 30pt 文本的像素高度（useFontZoom 固定传 0，不受游戏文字缩放影响）
     local font = styles.normal and styles.normal.font
     if not font or not Infinity_GetContentHeight then return end
 
     local ok, h = pcall(Infinity_GetContentHeight, font, 2000, QSwap_ProbeText, 30, 1, 0)
     if not ok or type(h) ~= "number" or h <= 0 then
-        -- 引擎字体尚未初始化完成时直接返回，保持 qswapFontChecked=false，等首次打开面板时再重试
+		-- 引擎字体尚未初始化完成时直接返回，保持 qswapFontChecked=false，等首次打开面板时再重试
         return
     end
 
-    -- 3. 就近比对实测高度：中间值为 431，h < 431 更接近思源黑体(406)，否则更接近宋体(456)
+	-- 3. 就近比对实测高度：中间值为 431，h < 431 更接近思源黑体(406)，否则更接近宋体(456)
     local delta, dhintPad, hit = 0, {0, 0, 0, 0}, "未标定(默认宋体)"
     if type(QSwap_SimSunH) == "number" and type(QSwap_NotoH) == "number" then
         if math.abs(h - QSwap_NotoH) < math.abs(h - QSwap_SimSunH) then
@@ -97,7 +104,6 @@ local function QSwap_EnsureFontDetected()
 
     QSwap_ApplyFontDelta(delta, dhintPad)
     qswapFontChecked = true
-
     if QSwap_DebugFont then
         qswapDebugFontMsg = "[QSwap字体调试] font=" .. tostring(font) .. " h=" .. tostring(h) .. " -> " .. hit
     end
@@ -110,17 +116,22 @@ QSwap_EnsureFontDetected()
 -- ==========================================
 -- 运行时状态（由 .menu 界面直接读取或修改）
 -- ==========================================
-qswapOpen          = false                           -- 换人面板当前是否处于打开状态
-qswapPlayer1Slot   = 0                               -- 主角（Player 1）当前所在的头像栏位下标（0~5）
-qswapEditingSlot   = 1                               -- 当前正在编辑的头像栏位下标（0~5）
-qswapPending       = {}                              -- 各栏位待执行操作，下标 0~5：nil=不变 / "__EMPTY__"=空出 / { id, cn }=换入指定队友
-qswapPickerList    = {}                              -- 右侧候选队友列表（元素为 { id, cn, label }）
-qswapPickerSel     = 0                               -- 候选列表当前选中行下标
-qswapDropInventory = false                           -- 离队时是否丢下身上物品
---qswapMarkedCache = {}                              -- 预留：Lua内存缓存表，全局变量跨存档常驻，已改用实时遍历安全区生物列表
-qswapBindingKey    = false                           -- 是否处于“等待玩家按下新快捷键”的改键状态
-qswapHotkeyCode    = nil                             -- 当前生效快捷键的 SDL 键码
-qswapHotkeyName    = string.upper(QSwap_HotkeyName)  -- 当前生效快捷键的显示名称
+qswapOpen            = false     -- 换人面板当前是否处于打开状态
+qswapInCombat        = false     -- 当前打开/刷新列表时是否处于战斗中
+qswapPlayer1Slot     = 0         -- 主角（Player 1）当前所在的头像栏位下标（0~5）
+qswapEditingSlot     = 1         -- 当前正在编辑的头像栏位下标（0~5）
+qswapPending         = {}        -- 各栏位待执行操作，下标 0~5：nil=不变 / "__EMPTY__"=空出 / { id, cn }=换入指定队友
+qswapPickerList      = {}        -- 右侧候选队友列表（元素为 { id, cn, label }）
+qswapPickerSel       = 0         -- 候选列表当前选中行下标
+qswapManageList      = {}
+qswapManageSel       = 0
+qswapDropInventory   = false     -- 离队时是否丢下身上物品
+--qswapMarkedCache = {}          -- 预留：Lua内存缓存表，全局变量跨存档常驻，已改用实时遍历安全区生物列表
+qswapBindingKey      = false     -- 是否处于“等待玩家按下新快捷键”的改键状态
+qswapHotkeyCode      = nil       -- 当前生效快捷键的 SDL 键码
+qswapHotkeyName      = string.upper(QSwap_HotkeyName)      -- 当前生效快捷键的显示名称
+
+local qswapLastCombatCheck = 0   -- 上次后台刷新战斗状态的时间戳（ms）
 
 function QSwap_GetHotkeyButtonText()
     if qswapBindingKey then
@@ -167,6 +178,19 @@ local function QSwap_IsInSafeArea(sprite)
     return false
 end
 
+-- 当前区域为 None、空值或无法读取时，不将该角色列入可更换队友名单
+local function QSwap_HasCurrentArea(sprite)
+    if not sprite then return false end
+    local ok, area = pcall(function()
+        return sprite.m_currentArea:get()
+    end)
+    if not ok or type(area) ~= "string" then
+        return false
+    end
+    area = string.upper(area)
+    return area ~= "" and area ~= "NONE"
+end
+
 -- 通过全局变量 SPRITE_IS_DEAD<脚本名> 判断该 NPC 是否已死亡
 local function QSwap_IsDeadByGlobal(sprite)
     local dv = QSwap_GetScriptName(sprite)
@@ -174,12 +198,54 @@ local function QSwap_IsDeadByGlobal(sprite)
     return QSwap_GetGame().m_variables:getInt("SPRITE_IS_DEAD" .. string.upper(dv)) == 1
 end
 
+-- 检测当前小队是否处于战斗中（检查任一在队成员视野内是否存在存活的 [ENEMY] 目标）
+function QSwap_IsInCombat()
+    if not EEex_Sprite_GetAllOfTypeStringInRange then return false end
+    local count = Infinity_GetNumCharacters()
+    for i = 0, count - 1 do
+        local pc = EEex_Sprite_GetInPortrait(i)
+        if pc then
+            local ok, enemies = pcall(EEex_Sprite_GetAllOfTypeStringInRange, pc, "[ENEMY]", QSwap_CombatRange, false)
+            if ok and type(enemies) == "table" then
+                for _, enemy in ipairs(enemies) do
+                    local hpOk, hp = pcall(function()
+                        return enemy.m_baseStats and enemy.m_baseStats.m_hitPoints
+                    end)
+                    -- 过滤掉已经死亡（HP <= 0）的尸体，仅对存活敌人生效
+                    if not hpOk or type(hp) ~= "number" or hp > 0 then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- 面板打开期间每 200ms 刷新一次战斗状态，实时同步两份名单的显示与提示
+local function QSwap_RefreshCombatState()
+    if not qswapOpen or not Infinity_GetClockTicks then return end
+    local now = Infinity_GetClockTicks()
+    if (now - qswapLastCombatCheck) < 200 then
+        return
+    end
+    qswapLastCombatCheck = now
+
+    local inCombat = QSwap_IsInCombat()
+    if inCombat ~= qswapInCombat then
+        QSwap_BuildPicker(qswapEditingSlot)
+        if Infinity_IsMenuOnStack('QSWAP_MANAGE') then
+            QSwap_BuildManageList()
+        end
+    end
+end
+
 -- ==========================================
 -- 识别 Player 1 所在头像栏位
 -- ==========================================
 function QSwap_DetectPlayer1Slot()
     local game = QSwap_GetGame()
-    local p1ID = game.m_characters:get(0) -- m_characters[0] 固定为主角对象 ID
+    local p1ID = game.m_characters:get(0)    -- m_characters[0] 固定为主角对象 ID
     local count = Infinity_GetNumCharacters()
     for i = 0, count - 1 do
         if EEex_Sprite_GetInPortraitID(i) == p1ID then
@@ -233,60 +299,169 @@ function QSwap_GetPickerTitle()
     return tostring(qswapEditingSlot + 1) .. "号位 (" .. curName .. ")"
 end
 
--- 候选列表为空时显示提示文字
+-- 空列表提示：战斗中优先提示“战斗中无法显示”，非战斗且无人可换才提示“暂无可换入队友”
 function QSwap_GetEmptyListHint()
+    QSwap_RefreshCombatState()
+    if qswapInCombat then
+        return "战斗中无法显示"
+    end
     if #qswapPickerList == 0 then
         return "暂无可换入队友"
     end
     return ""
 end
 
--- 可换入队友列表
-function QSwap_BuildPicker(slotIdx)
-    qswapPickerList = {}
+-- ==========================================
+-- 统一候选队友生成：换人名单与管理名单共用全部筛选条件
+-- includeHidden=false：换人名单，排除 QSWAP_HIDDEN=1
+-- includeHidden=true ：管理名单，保留隐藏角色供恢复
+-- ==========================================
+local function QSwap_BuildCandidateList(includeHidden)
+    local result = {}
 
-    -- 1. 记录当前已在队伍中的队友 ID（避免重复入队）
+    -- 战斗中两个名单都不显示任何角色
+    qswapInCombat = QSwap_IsInCombat()
+    if qswapInCombat then
+        return result
+    end
+
+    -- 当前队伍成员
     local inPartyIDs = {}
     local count = Infinity_GetNumCharacters()
     for i = 0, count - 1 do
-        inPartyIDs[EEex_Sprite_GetInPortraitID(i)] = true
-    end
-
-    -- 2. 记录已在其它栏位（或当前栏位）预选待换入的队友 ID（避免同一人被同时分配到两个格子）
-    local pendingIDs = {}
-    for s = 0, 5 do
-        if type(qswapPending[s]) == "table" then
-            pendingIDs[qswapPending[s].id] = true
+        local partyID = EEex_Sprite_GetInPortraitID(i)
+        if partyID and partyID > 0 then
+            inPartyIDs[partyID] = true
         end
     end
 
-    -- 3. 遍历全局生物链表，筛选：未入队、未预选、是生物、处于安全区且未死亡
+    -- 已经预选到任意头像格的角色，两份名单都必须排除
+    local pendingIDs = {}
+    for slot = 0, 5 do
+        if type(qswapPending[slot]) == "table" then
+            pendingIDs[qswapPending[slot].id] = true
+        end
+    end
+
+	-- 遍历全局生物链表筛选
     local game = QSwap_GetGame()
+    if not game or not game.m_lstGlobalCreatures then
+        return result
+    end
+
     local node = game.m_lstGlobalCreatures.m_pNodeHead
     while node do
         local sid = node.data
-        if type(sid) == "number" and sid > 0 and not inPartyIDs[sid] and not pendingIDs[sid] then
+        if type(sid) == "number" and sid > 0
+           and not inPartyIDs[sid] and not pendingIDs[sid] then
             local sprite = EEex_GameObject_Get(sid)
-            if sprite and sprite:isSprite(true) and QSwap_IsInSafeArea(sprite) and not QSwap_IsDeadByGlobal(sprite) then
-                local name = sprite:getName() or ""
-                if name ~= "" then
-                    table.insert(qswapPickerList, {
-                        id    = sid,
-                        cn    = name,
-                        label = name
-                    })
+            if sprite and sprite:isSprite(true)
+               and not QSwap_IsDeadByGlobal(sprite)
+               and QSwap_HasCurrentArea(sprite) then
+                local inSafe = QSwap_IsInSafeArea(sprite)
+                local isRecorded = sprite:getLocalInt("QSWAP_MARKED") == 1
+                local isHidden = sprite:getLocalInt("QSWAP_HIDDEN") == 1
+
+                if isRecorded and (includeHidden or not isHidden) then
+                    local name = sprite:getName() or ""
+                    if name ~= "" then
+                        local useDirect = QSwap_DirectJoin and inSafe
+                        local colorPrefix = useDirect and QSwap_ColorDirect or QSwap_ColorDialog
+                        table.insert(result, {
+                            id          = sid,
+                            cn          = name,
+                            hidden      = isHidden,
+                            colorPrefix = colorPrefix,
+                            label       = colorPrefix .. name
+                        })
+                    end
                 end
             end
         end
         node = node.pNext
     end
 
-    table.sort(qswapPickerList, function(a, b) return a.label < b.label end)
+    -- 名称相同时按对象 ID 次级排序，保证刷新顺序稳定不跳动
+    table.sort(result, function(a, b)
+        if a.cn ~= b.cn then return a.cn < b.cn end
+        return a.id < b.id
+    end)
+    return result
+end
+
+function QSwap_BuildPicker(slotIdx)
     qswapPickerSel = 0
+    qswapPickerList = QSwap_BuildCandidateList(false)
+end
+
+-- 管理名单与换人名单使用同一份候选池；仅在隐藏状态时于名字后追加“(隐藏)”
+function QSwap_BuildManageList()
+    qswapManageSel = 0
+    qswapManageList = QSwap_BuildCandidateList(true)
+
+    for _, item in ipairs(qswapManageList) do
+        -- 先显示角色名字，保留直接/对话入队对应的原始名字颜色
+        local stateLabel = item.hidden and "(隐藏)" or ""
+        item.label = (item.colorPrefix or "") .. item.cn .. stateLabel
+    end
+end
+
+function QSwap_GetManageEmptyHint()
+    QSwap_RefreshCombatState()
+    if qswapInCombat then
+        return "战斗中无法显示"
+    end
+    if #qswapManageList == 0 then
+        return "暂无已记录的队友"
+    end
+    return "点击名字切换显示/隐藏"
+end
+
+function QSwap_ToggleManageRow(rowIdx)
+    local item = qswapManageList[rowIdx]
+    if not item then return end
+
+    local sprite = EEex_GameObject_Get(item.id)
+    if sprite and sprite:isSprite(true) then
+        if sprite:getLocalInt("QSWAP_HIDDEN") == 1 then
+            sprite:setLocalInt("QSWAP_HIDDEN", 0)
+        else
+            sprite:setLocalInt("QSWAP_HIDDEN", 1)
+        end
+    end
+
+    QSwap_BuildPicker(qswapEditingSlot)
+    QSwap_BuildManageList()
+end
+
+-- 打开管理面板时临时弹出 QSWAP_PICKER，防止点击穿透误触底部按钮及黑底叠加变暗
+function QSwap_OpenManage()
+    QSwap_BuildManageList()
+    qswapLastCombatCheck = Infinity_GetClockTicks and Infinity_GetClockTicks() or 0
+    if Infinity_IsMenuOnStack('QSWAP_PICKER') then
+        Infinity_PopMenu('QSWAP_PICKER')
+    end
+    if not Infinity_IsMenuOnStack('QSWAP_MANAGE') then
+        Infinity_PushMenu('QSWAP_MANAGE')
+    end
+end
+
+-- 关闭管理面板时清理未完成的改键状态，并重新恢复 QSWAP_PICKER
+function QSwap_CloseManage()
+    qswapBindingKey = false
+    if Infinity_IsMenuOnStack('QSWAP_MANAGE') then
+        Infinity_PopMenu('QSWAP_MANAGE')
+    end
+    if qswapOpen and not Infinity_IsMenuOnStack('QSWAP_PICKER') then
+        QSwap_BuildPicker(qswapEditingSlot)
+        qswapLastCombatCheck = Infinity_GetClockTicks and Infinity_GetClockTicks() or 0
+        Infinity_PushMenu('QSWAP_PICKER')
+    end
 end
 
 -- 点击头像格，切换当前编辑栏位并刷新候选列表
 function QSwap_SelectSlot(slotIdx)
+    if Infinity_IsMenuOnStack('QSWAP_MANAGE') then return end
     if slotIdx == qswapPlayer1Slot then return end
     qswapEditingSlot = slotIdx
     QSwap_BuildPicker(slotIdx)
@@ -319,13 +494,16 @@ end
 
 -- 关闭面板并清理改键等待状态
 function QSwap_Close()
+    if Infinity_IsMenuOnStack('QSWAP_MANAGE') then
+        Infinity_PopMenu('QSWAP_MANAGE')
+    end
     if Infinity_IsMenuOnStack('QSWAP_PICKER') then
         Infinity_PopMenu('QSWAP_PICKER')
     end
     if Infinity_IsMenuOnStack('QSWAP_OVERLAY') then
         Infinity_PopMenu('QSWAP_OVERLAY')
     end
-    qswapBindingKey = false -- 防止改快捷键到一半直接关闭后卡在等待按键状态
+    qswapBindingKey = false    -- 防止改快捷键到一半时取消卡在等待状态
     qswapOpen = false
 end
 
@@ -341,8 +519,10 @@ function QSwap_Toggle()
         end
         qswapPending = {}
         QSwap_DetectPlayer1Slot()
+        QSwap_AutoMarkFast()   -- 打开面板时顺手给当前在队成员补一次入队标记
         qswapEditingSlot = (qswapPlayer1Slot == 0) and 1 or 0
         QSwap_BuildPicker(qswapEditingSlot)
+        qswapLastCombatCheck = Infinity_GetClockTicks and Infinity_GetClockTicks() or 0
         qswapOpen = true
         Infinity_PushMenu('QSWAP_OVERLAY')
         Infinity_PushMenu('QSWAP_PICKER')
@@ -351,6 +531,15 @@ end
 
 -- 点击“确认”：按“先离队送回安全区 -> Wait(1) -> 拉新队友入队”顺序向游戏队列下达脚本动作
 function QSwap_Confirm()
+    -- 兜底校验：战斗中静默拦截“确认”，同时立即刷新面板提示
+    if QSwap_IsInCombat() then
+        qswapInCombat        = true
+        qswapPickerList      = {}
+        qswapPickerSel       = 0
+        qswapLastCombatCheck = Infinity_GetClockTicks and Infinity_GetClockTicks() or 0
+        return
+    end
+
     local numChars = Infinity_GetNumCharacters()
     local p1Slot   = QSwap_DetectPlayer1Slot()
     local p1Sprite = EEex_Sprite_GetInPortrait(p1Slot)
@@ -371,7 +560,7 @@ function QSwap_Confirm()
         end
     end
 
-    -- 第二步：收集所有待入队成员，用 EEex_Target("QSWx") 直接按对象 ID 拉人，彻底绕过重名脚本名，用MoveGlobalObject("Aerie", Player1)会因为有多个Aerie而抓错人。
+    -- 第二步：用 EEex_Target("QSWx") 直接按对象 ID 拉人，彻底绕过重名脚本名，用MoveGlobalObject("Aerie", Player1)会因为有多个Aerie而抓错人。在 LZQXHW 内直接入队，非 LZQXHW 走对话入队。
     local incoming = {}
     for i = 0, 5 do
         if i ~= p1Slot and type(qswapPending[i]) == "table" then
@@ -380,16 +569,18 @@ function QSwap_Confirm()
     end
 
     if #incoming > 0 and p1Sprite then
-        EEex_Action_QueueResponseStringOnAIBase('Wait(1)', p1Sprite) -- 等离队动作完成腾出队伍名额
+        EEex_Action_QueueResponseStringOnAIBase('Wait(1)', p1Sprite)  -- 等离队动作完成腾出队伍名额
         for idx, p in ipairs(incoming) do
             local targetSprite = EEex_GameObject_Get(p.id)
             if targetSprite then
                 local key = "QSW" .. tostring(idx)
+                -- 在真正执行前再次实时检测所在地图是否为 LZQXHW.ARE
+                local useDirect = QSwap_DirectJoin and QSwap_IsInSafeArea(targetSprite)
                 p1Sprite:setStoredScriptingTarget(key, targetSprite)
                 EEex_Action_QueueResponseStringOnAIBase('MoveGlobalObject(EEex_Target("' .. key .. '"),Player1)', p1Sprite)
                 EEex_Action_QueueResponseStringOnAIBase('ActionOverride(EEex_Target("' .. key .. '"),JumpToObject(Myself))', p1Sprite)
 				--EEex_Action_QueueResponseStringOnAIBase('SmallWait(2)', p1Sprite)
-                if QSwap_DirectJoin then
+                if useDirect then
                     EEex_Action_QueueResponseStringOnAIBase('ActionOverride(EEex_Target("' .. key .. '"),JoinParty())', p1Sprite)
                 else
                     EEex_Action_QueueResponseStringOnAIBase('ActionOverride(EEex_Target("' .. key .. '"),StartDialogueNoSet(Player1))', p1Sprite)
@@ -479,20 +670,26 @@ if EEex_Key_AddPressedListener and EEex_Key_GetFromName then
         end
     end)
 end
---[[
+
+-- ==========================================
+-- 队友入队自动打标（Actionbar 监听）
+-- ==========================================
+
 -- Actionbar监听打标，DPLAYER2.BCS关闭AI不起作用，BALDUR.BCS对话加入一瞬间暂停开除打不上标。
 function QSwap_AutoMarkFast()
-    local chitin = EngineGlobals and EngineGlobals.g_pBaldurChitin
-    local game = chitin and chitin.m_pObjectGame
+    local game = QSwap_GetGame()
     if not game then return end
 
     local count = game.m_nCharacters
     if not count or count <= 1 then return end
 
     for i = 1, count - 1 do
-        local sprite = EEex_GameObject_Get(game.m_characters:get(i))
-        if sprite and sprite:isSprite(true) and sprite:getLocalInt("QSWAP_MARKED") ~= 1 then
-            sprite:setLocalInt("QSWAP_MARKED", 1)
+        local sid = game.m_characters:get(i)
+        if sid and sid > 0 then
+            local sprite = EEex_GameObject_Get(sid)
+            if sprite and sprite:isSprite(true) and sprite:getLocalInt("QSWAP_MARKED") ~= 1 then
+                sprite:setLocalInt("QSWAP_MARKED", 1)
+            end
         end
     end
 end
@@ -502,4 +699,3 @@ if EEex_Actionbar_AddListener then
         QSwap_AutoMarkFast()
     end)
 end
-]]
