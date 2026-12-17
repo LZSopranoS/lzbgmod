@@ -310,8 +310,16 @@ menu
 	label
 	{
 		area 10 40 150 22
-		text lua "QSwap_GetManageEmptyHint()"
+		text "点击名字切换显示/隐藏"
 		text style "qswap_hint2"
+		text align center center
+	}
+
+	label
+	{
+		area 10 65 150 35
+		text lua "QSwap_GetManageEmptyHint()"
+		text style "qswap_hint3"
 		text align center center
 	}
 

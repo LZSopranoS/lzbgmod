@@ -36,6 +36,7 @@ local qswapBaseStyles = {
     { name = 'qswap_btn_hk',   base = 'button', pt =  6, useDelta = true },                -- 设置 / 快捷键按钮
     { name = 'qswap_title2',   base = 'normal', pt = 14, useDelta = true },                -- 管理面板标题
     { name = 'qswap_hint2',    base = 'normal', pt = 11, useDelta = true },                -- 管理面板提示
+	{ name = 'qswap_hint3',    base = 'normal', pt = 16, useDelta = true },                -- 管理面板空列表 / 战斗提示
 }
 
 -- 基于原版样式（normal/button）克隆出自定义样式，并锁定边距和禁用系统字体缩放滑块
@@ -178,17 +179,20 @@ local function QSwap_IsInSafeArea(sprite)
     return false
 end
 
--- 当前区域为 None、空值或无法读取时，不将该角色列入可更换队友名单
-local function QSwap_HasCurrentArea(sprite)
-    if not sprite then return false end
+-- 检查角色所在区域：true=在有效地图；false=确认区域为空或 NONE；nil=读取失败
+local function QSwap_CheckCurrentArea(sprite)
+    if not sprite then return nil end
     local ok, area = pcall(function()
         return sprite.m_currentArea:get()
     end)
     if not ok or type(area) ~= "string" then
-        return false
+        return nil
     end
     area = string.upper(area)
-    return area ~= "" and area ~= "NONE"
+    if area == "" or area == "NONE" then
+        return false
+    end
+    return true
 end
 
 -- 通过全局变量 SPRITE_IS_DEAD<脚本名> 判断该 NPC 是否已死亡
@@ -196,6 +200,22 @@ local function QSwap_IsDeadByGlobal(sprite)
     local dv = QSwap_GetScriptName(sprite)
     if dv == "" then return false end
     return QSwap_GetGame().m_variables:getInt("SPRITE_IS_DEAD" .. string.upper(dv)) == 1
+end
+
+-- 检测角色身上是否带有禁锢术效果（Opcode #211: Imprisonment）
+local function QSwap_IsImprisoned(sprite)
+    if not sprite or not EEex_Utility_IterateCPtrList then return false end
+    local imprisoned = false
+    pcall(function()
+        if sprite.m_timedEffectList then
+            EEex_Utility_IterateCPtrList(sprite.m_timedEffectList, function(effect)
+                if not imprisoned and effect and effect.m_effectId == 211 then
+                    imprisoned = true
+                end
+            end)
+        end
+    end)
+    return imprisoned
 end
 
 -- 检测当前小队是否处于战斗中（检查任一在队成员视野内是否存在存活的 [ENEMY] 目标）
@@ -325,55 +345,87 @@ local function QSwap_BuildCandidateList(includeHidden)
         return result
     end
 
-    -- 当前队伍成员
-    local inPartyIDs = {}
-    local count = Infinity_GetNumCharacters()
-    for i = 0, count - 1 do
-        local partyID = EEex_Sprite_GetInPortraitID(i)
-        if partyID and partyID > 0 then
-            inPartyIDs[partyID] = true
-        end
-    end
-
-    -- 已经预选到任意头像格的角色，两份名单都必须排除
-    local pendingIDs = {}
-    for slot = 0, 5 do
-        if type(qswapPending[slot]) == "table" then
-            pendingIDs[qswapPending[slot].id] = true
-        end
-    end
-
-	-- 遍历全局生物链表筛选
     local game = QSwap_GetGame()
     if not game or not game.m_lstGlobalCreatures then
         return result
     end
 
+    -- 当前队伍成员（收集对象 ID 与队友名字；跳过主角 Player 1 自身名字避免误伤同名 NPC）
+    local p1ID         = game.m_characters:get(0)
+    local inPartyIDs   = {}
+    local inPartyNames = {}
+    local count        = Infinity_GetNumCharacters()
+    for i = 0, count - 1 do
+        local partyID = EEex_Sprite_GetInPortraitID(i)
+        if partyID and partyID > 0 then
+            inPartyIDs[partyID] = true
+            if partyID ~= p1ID then
+                local partySprite = EEex_GameObject_Get(partyID)
+                if partySprite and partySprite:isSprite(true) then
+                    local partyName = partySprite:getName() or ""
+                    if partyName ~= "" then
+                        inPartyNames[partyName] = true
+                    end
+                end
+            end
+        end
+    end
+
+    -- 已经预选到任意头像格的角色（同时排除同 ID 与同名角色，防止同次操作拉入两个同名队友）
+    local pendingIDs   = {}
+    local pendingNames = {}
+    for slot = 0, 5 do
+        if type(qswapPending[slot]) == "table" then
+            pendingIDs[qswapPending[slot].id] = true
+            if qswapPending[slot].cn and qswapPending[slot].cn ~= "" then
+                pendingNames[qswapPending[slot].cn] = true
+            end
+        end
+    end
+
+	-- 遍历全局生物链表筛选
     local node = game.m_lstGlobalCreatures.m_pNodeHead
     while node do
         local sid = node.data
         if type(sid) == "number" and sid > 0
            and not inPartyIDs[sid] and not pendingIDs[sid] then
             local sprite = EEex_GameObject_Get(sid)
-            if sprite and sprite:isSprite(true)
-               and not QSwap_IsDeadByGlobal(sprite)
-               and QSwap_HasCurrentArea(sprite) then
-                local inSafe = QSwap_IsInSafeArea(sprite)
+            if sprite and sprite:isSprite(true) then
                 local isRecorded = sprite:getLocalInt("QSWAP_MARKED") == 1
-                local isHidden = sprite:getLocalInt("QSWAP_HIDDEN") == 1
+                if isRecorded then
+                    local isHidden = sprite:getLocalInt("QSWAP_HIDDEN") == 1
+                    local areaState = QSwap_CheckCurrentArea(sprite)
 
-                if isRecorded and (includeHidden or not isHidden) then
-                    local name = sprite:getName() or ""
-                    if name ~= "" then
-                        local useDirect = QSwap_DirectJoin and inSafe
-                        local colorPrefix = useDirect and QSwap_ColorDirect or QSwap_ColorDialog
-                        table.insert(result, {
-                            id          = sid,
-                            cn          = name,
-                            hidden      = isHidden,
-                            colorPrefix = colorPrefix,
-                            label       = colorPrefix .. name
-                        })
+                    if areaState == false then
+                        -- 确认当前区域为 None/空（已离队消失）：永久移除标记，不再保留在名单记录中
+                        sprite:setLocalInt("QSWAP_MARKED", 0)
+                        if isHidden then
+                            sprite:setLocalInt("QSWAP_HIDDEN", 0)
+                        end
+                    elseif areaState == true and not QSwap_IsDeadByGlobal(sprite) then
+                        local name = sprite:getName() or ""
+                        if name ~= "" then
+                            if inPartyNames[name] then
+                                -- 队伍中已有同名（最新）队友：永久移除名单里旧同名角色的标记
+                                sprite:setLocalInt("QSWAP_MARKED", 0)
+                                if isHidden then
+                                    sprite:setLocalInt("QSWAP_HIDDEN", 0)
+                                end
+                            elseif (includeHidden or not isHidden)
+                               and not pendingNames[name]
+                               and not QSwap_IsImprisoned(sprite) then
+                                local inSafe      = QSwap_IsInSafeArea(sprite)
+                                local useDirect   = QSwap_DirectJoin and inSafe
+                                local colorPrefix = useDirect and QSwap_ColorDirect or QSwap_ColorDialog
+                                table.insert(result, {
+                                    id          = sid,
+                                    cn          = name,
+                                    hidden      = isHidden,
+                                    colorPrefix = colorPrefix,
+                                    label       = colorPrefix .. name
+                                })
+                            end
+                        end
                     end
                 end
             end
@@ -406,6 +458,7 @@ function QSwap_BuildManageList()
     end
 end
 
+-- 管理面板空列表/战斗提示
 function QSwap_GetManageEmptyHint()
     QSwap_RefreshCombatState()
     if qswapInCombat then
@@ -414,7 +467,7 @@ function QSwap_GetManageEmptyHint()
     if #qswapManageList == 0 then
         return "暂无已记录的队友"
     end
-    return "点击名字切换显示/隐藏"
+    return ""
 end
 
 function QSwap_ToggleManageRow(rowIdx)
@@ -675,6 +728,41 @@ end
 -- 队友入队自动打标（Actionbar 监听）
 -- ==========================================
 
+-- 清理全局生物表中其他同名旧角色的标记（保留当前在队的最新成员）
+local function QSwap_UnmarkSameNameDuplicates(keepID, targetName)
+    if not targetName or targetName == "" then return end
+    local game = QSwap_GetGame()
+    if not game or not game.m_lstGlobalCreatures then return end
+
+    -- 先记录当前所有在队成员 ID，确保不会误清在队成员
+    local inPartyIDs = {}
+    local count = Infinity_GetNumCharacters()
+    for i = 0, count - 1 do
+        local pid = EEex_Sprite_GetInPortraitID(i)
+        if pid and pid > 0 then
+            inPartyIDs[pid] = true
+        end
+    end
+
+    local node = game.m_lstGlobalCreatures.m_pNodeHead
+    while node do
+        local sid = node.data
+        if type(sid) == "number" and sid > 0 and sid ~= keepID and not inPartyIDs[sid] then
+            local sprite = EEex_GameObject_Get(sid)
+            if sprite and sprite:isSprite(true) and sprite:getLocalInt("QSWAP_MARKED") == 1 then
+                local name = sprite:getName() or ""
+                if name == targetName then
+                    sprite:setLocalInt("QSWAP_MARKED", 0)
+                    if sprite:getLocalInt("QSWAP_HIDDEN") == 1 then
+                        sprite:setLocalInt("QSWAP_HIDDEN", 0)
+                    end
+                end
+            end
+        end
+        node = node.pNext
+    end
+end
+
 -- Actionbar监听打标，DPLAYER2.BCS关闭AI不起作用，BALDUR.BCS对话加入一瞬间暂停开除打不上标。
 function QSwap_AutoMarkFast()
     local game = QSwap_GetGame()
@@ -689,6 +777,7 @@ function QSwap_AutoMarkFast()
             local sprite = EEex_GameObject_Get(sid)
             if sprite and sprite:isSprite(true) and sprite:getLocalInt("QSWAP_MARKED") ~= 1 then
                 sprite:setLocalInt("QSWAP_MARKED", 1)
+				QSwap_UnmarkSameNameDuplicates(sid, sprite:getName())
             end
         end
     end
