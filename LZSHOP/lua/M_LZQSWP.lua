@@ -15,32 +15,32 @@ QSwap_CombatRange = 700        -- 战斗检测半径（像素，448 为原版角
 -- ==========================================
 -- 自动检测当前字体（基于 Infinity_GetContentHeight 行高比对）
 -- ==========================================
-QSwap_FontDelta = nil          -- nil = 自动识别；也可手动填数字（如 0 / 2 / -1）强制指定
 QSwap_DebugFont = false        -- true = 首次打开面板时在消息栏打印实测行高 h；正常使用设为 false
 
-local QSwap_SimSunH = 456      -- BG2EE 原版宋体在 30pt 下的 10 行实测高度
-local QSwap_NotoH   = 406      -- EET 思源黑体在 30pt 下的 10 行实测高度
+local QSwap_SimSunH = 460      -- BG2EE 原版宋体在 30pt 下的 10 行实测高度（兼容启动顶层 460 / 进游戏后 456）
+local QSwap_NotoH   = 400      -- EET 思源黑体在 30pt 下的 10 行实测高度（兼容启动顶层 400 / 进游戏后 406）
 
+--进游戏后控制台输入Infinity_DisplayString(tostring(Infinity_GetContentHeight(styles.normal.font, 2000, "测\n测\n测\n测\n测\n测\n测\n测\n测\n测", 30, 1, 0))), 测高度结果456 / 406
 local QSwap_ProbeText = "测\n测\n测\n测\n测\n测\n测\n测\n测\n测"    -- 10 行固定文本，用来放大字体行距差异
 local qswapFontChecked  = false    -- 标记本次游戏运行是否已完成字体检测，避免重复检测
 local qswapDebugFontMsg = nil      -- 暂存调试信息（因为顶层加载时消息栏可能尚未显示，延迟到首次打开面板输出）
 
--- 面板各控件对应的基础字体样式表（以原版宋体为基准字号，notoExtra 为思源黑体额外追加字号）
+-- 面板各控件对应的基础字体样式表，pt1=2.6.6.0宋体(或h>=430)，pt2=2.6.6.0思源黑体(或h<430且Baldur.lua不为NOTOSANS)，pt3=2.7.3.0思源黑体(或h<430且Baldur.lua为NOTOSANS)
 local qswapBaseStyles = {
-    { name = 'qswap_portrait', base = 'normal', pt = 11, useDelta = true, notoExtra = 2 }, -- 头像格：宋体 11，思源黑体 11+2+2=15
-    { name = 'qswap_title',    base = 'normal', pt = 13, useDelta = true },                -- 标题
-    { name = 'qswap_btn_rc',   base = 'button', pt =  8, useDelta = true },                -- 恢复 / 空出按钮
-    { name = 'qswap_dhint',    base = 'normal', pt = 10, useDelta = true },                -- 丢装备提示
-    { name = 'qswap_list',     base = 'normal', pt = 16, useDelta = true },                -- 空列表提示与候选队友列表
-    { name = 'qswap_btn_cc',   base = 'button', pt =  7, useDelta = true },                -- 确认 / 取消 / 返回按钮
-    { name = 'qswap_btn_hk',   base = 'button', pt =  6, useDelta = true },                -- 设置 / 快捷键按钮
-    { name = 'qswap_title2',   base = 'normal', pt = 14, useDelta = true },                -- 管理面板标题
-    { name = 'qswap_hint2',    base = 'normal', pt = 11, useDelta = true },                -- 管理面板提示
-	{ name = 'qswap_hint3',    base = 'normal', pt = 16, useDelta = true },                -- 管理面板空列表 / 战斗提示
+    { name = 'qswap_portrait', base = 'normal', pt1 = 11, pt2 = 15, pt3 = 12 }, -- 头像格
+    { name = 'qswap_title',    base = 'normal', pt1 = 13, pt2 = 15, pt3 = 15 }, -- 标题
+    { name = 'qswap_btn_rc',   base = 'button', pt1 =  8, pt2 = 10, pt3 =  8 }, -- 恢复 / 空出按钮
+    { name = 'qswap_dhint',    base = 'normal', pt1 = 10, pt2 = 12, pt3 = 12 }, -- 丢装备提示
+    { name = 'qswap_list',     base = 'normal', pt1 = 16, pt2 = 18, pt3 = 18 }, -- 空列表提示与候选队友列表
+    { name = 'qswap_btn_cc',   base = 'button', pt1 =  7, pt2 =  9, pt3 =  7 }, -- 确认 / 取消 / 返回按钮
+    { name = 'qswap_btn_hk',   base = 'button', pt1 =  6, pt2 =  8, pt3 =  6 }, -- 设置 / 快捷键按钮
+    { name = 'qswap_title2',   base = 'normal', pt1 = 14, pt2 = 16, pt3 = 16 }, -- 管理面板标题
+    { name = 'qswap_hint2',    base = 'normal', pt1 = 11, pt2 = 13, pt3 = 13 }, -- 管理面板操作提示
+    { name = 'qswap_hint3',    base = 'normal', pt1 = 16, pt2 = 18, pt3 = 18 }, -- 管理面板空列表 / 战斗提示
 }
 
 -- 基于原版样式（normal/button）克隆出自定义样式，并锁定边距和禁用系统字体缩放滑块
-local function QSwap_MakeStyle(name, baseName, basePoint, useDelta, delta, notoExtra)
+local function QSwap_MakeStyle(name, baseName, point)
     styles[name] = {}
     local src = styles[baseName] or styles['normal']
     if src then
@@ -50,18 +50,17 @@ local function QSwap_MakeStyle(name, baseName, basePoint, useDelta, delta, notoE
     end
     styles[name].pad = {0, 0, 0, 0}
     styles[name].useFontZoom = 0
-    local extra = (delta > 0 and notoExtra) and notoExtra or 0
-    styles[name].point = basePoint + (useDelta and delta or 0) + extra
+    styles[name].point = point
 end
 
--- 批量创建或刷新 qswap_* 样式的字号与提示框边距
-local function QSwap_ApplyFontDelta(delta, dhintPad)
+-- 批量应用字号方案（pt1 / pt2 / pt3）
+local function QSwap_ApplyFontPreset(ptKey, dhintPad)
     for _, cfg in ipairs(qswapBaseStyles) do
-        local extra = (delta > 0 and cfg.notoExtra) and cfg.notoExtra or 0
+        local pt = cfg[ptKey] or cfg.pt1
         if not styles[cfg.name] then
-            QSwap_MakeStyle(cfg.name, cfg.base, cfg.pt, cfg.useDelta, delta, cfg.notoExtra)
+            QSwap_MakeStyle(cfg.name, cfg.base, pt)
         else
-            styles[cfg.name].point = cfg.pt + (cfg.useDelta and delta or 0) + extra
+            styles[cfg.name].point = pt
         end
     end
     styles['qswap_dhint'].pad = dhintPad
@@ -71,15 +70,7 @@ end
 local function QSwap_EnsureFontDetected()
     if qswapFontChecked then return end
 
-	-- 1. 如果用户手动指定了 QSwap_FontDelta，则跳过自动测高
-    if type(QSwap_FontDelta) == "number" then
-        local pad = (QSwap_FontDelta == 0) and {0, 0, 0, 0} or {5, 0, 0, 0}
-        QSwap_ApplyFontDelta(QSwap_FontDelta, pad)
-        qswapFontChecked = true
-        return
-    end
-
-	-- 2. 调用引擎测量 10 行 30pt 文本的像素高度（useFontZoom 固定传 0，不受游戏文字缩放影响）
+	-- 1. 调用引擎测量 10 行 30pt 文本的像素高度（useFontZoom 固定传 0，不受游戏文字缩放影响）
     local font = styles.normal and styles.normal.font
     if not font or not Infinity_GetContentHeight then return end
 
@@ -89,29 +80,36 @@ local function QSwap_EnsureFontDetected()
         return
     end
 
-	-- 3. 就近比对实测高度：中间值为 431，h < 431 更接近思源黑体(406)，否则更接近宋体(456)
-    local delta, dhintPad, hit = 0, {0, 0, 0, 0}, "未标定(默认宋体)"
-    if type(QSwap_SimSunH) == "number" and type(QSwap_NotoH) == "number" then
-        if math.abs(h - QSwap_NotoH) < math.abs(h - QSwap_SimSunH) then
-            delta = 2
-            dhintPad = {5, 0, 0, 0}
-            hit = "思源黑体(+2)"
-        else
-            delta = 0
-            dhintPad = {0, 0, 0, 0}
-            hit = "宋体(+0)"
-        end
-    end
+	-- 2. 就近比对实测高度：中间值为 430，h < 430 更接近思源黑体(400)，否则更接近宋体(460)
+    local ptKey, dhintPad, hit, iniFont = "pt1", {0, 0, 0, 0}, "宋体(pt1)", ""
+	if type(QSwap_SimSunH) == "number" and type(QSwap_NotoH) == "number" then
+		if math.abs(h - QSwap_NotoH) < math.abs(h - QSwap_SimSunH) then
+			dhintPad = {5, 0, 0, 0}
+			local okIni, rawIni = false, ""
+			if Infinity_GetINIString then
+				okIni, rawIni = pcall(Infinity_GetINIString, "Fonts", "zh_CN", "")
+			end
+			iniFont = (okIni and type(rawIni) == "string") and string.upper(rawIni) or ""
 
-    QSwap_ApplyFontDelta(delta, dhintPad)
+			if iniFont == "NOTOSANS" then
+				ptKey = "pt3"
+				hit   = "2.7.3.0 思源黑体(pt3)"
+			else
+				ptKey = "pt2"
+				hit   = "2.6.6.0 思源黑体(pt2)"
+			end
+		end
+	end
+
+    QSwap_ApplyFontPreset(ptKey, dhintPad)
     qswapFontChecked = true
     if QSwap_DebugFont then
-        qswapDebugFontMsg = "[QSwap字体调试] font=" .. tostring(font) .. " h=" .. tostring(h) .. " -> " .. hit
+        qswapDebugFontMsg = "[QSwap字体调试] ini=[" .. iniFont .. "] h=" .. tostring(h) .. " -> " .. hit
     end
 end
 
--- 启动阶段：先以 delta=0 建好样式防止空引用，再立即尝试检测一次
-QSwap_ApplyFontDelta(0, {0, 0, 0, 0})
+-- 启动阶段：先以 pt1 建好样式防止空引用，再立即尝试检测一次
+QSwap_ApplyFontPreset("pt1", {0, 0, 0, 0})
 QSwap_EnsureFontDetected()
 
 -- ==========================================
@@ -195,11 +193,26 @@ local function QSwap_CheckCurrentArea(sprite)
     return true
 end
 
--- 通过全局变量 SPRITE_IS_DEAD<脚本名> 判断该 NPC 是否已死亡
+-- 判断角色是否已死亡：先检查个体自身 HP，再按有效脚本名检查 SPRITE_IS_DEAD（排除空值与 "None"）
 local function QSwap_IsDeadByGlobal(sprite)
+    if not sprite then return false end
+
+    -- 1. 先检查个体当前 HP（自建角色脚本名通常为 "None"，必须靠各自 HP 判断生死）
+    local hpOk, hp = pcall(function()
+        return sprite.m_baseStats and sprite.m_baseStats.m_hitPoints
+    end)
+    if hpOk and type(hp) == "number" and hp <= 0 then
+        return true
+    end
+
+    -- 2. 再检查全局死亡变量（排除空字符串与 "NONE"，防止 SPRITE_IS_DEADNONE=1 连坐所有自建队友）
     local dv = QSwap_GetScriptName(sprite)
-    if dv == "" then return false end
-    return QSwap_GetGame().m_variables:getInt("SPRITE_IS_DEAD" .. string.upper(dv)) == 1
+    dv = string.match(dv, "^%s*(.-)%s*$") or ""
+    local upperDV = string.upper(dv)
+    if upperDV == "" or upperDV == "NONE" then
+        return false
+    end
+    return QSwap_GetGame().m_variables:getInt("SPRITE_IS_DEAD" .. upperDV) == 1
 end
 
 -- 检测角色身上是否带有禁锢术效果（Opcode #211: Imprisonment）
@@ -656,7 +669,7 @@ local function QSwap_InitHotkey()
     local numCode = ok and tonumber(savedCode) or nil
     if numCode and numCode > 0 then
         qswapHotkeyCode = numCode
-        local okN, savedName = pcall(Infinity_GetINIValue, "QSwap", "HotkeyName")
+        local okN, savedName = pcall(Infinity_GetINIString, "QSwap", "HotkeyName", "")
         if okN and type(savedName) == "string" and savedName ~= "" then
             qswapHotkeyName = savedName
         else
