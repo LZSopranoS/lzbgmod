@@ -8,7 +8,7 @@ QSwap_SafePoint  = "[260.520]" -- 离队队友传送回安全区后的坐标
 QSwap_DirectJoin = true        -- true = JoinParty() 入队（类似 Ctrl+Q），false = 走确认对话入队，对话模式保证每次加入后KickedOut类变量归0，否则正常离队再JoinParty()直接加入后会出现KickedOut类变量不为0的情况。
                                -- true = 安全区(LZQXHW)内直接 JoinParty() 入队，非安全区自动走对话入队；false = 无论在哪个地图都强制走对话入队。
 
-QSwap_ColorDirect = "^D"       -- UI 列表中“直接入队”队友名字的颜色
+QSwap_ColorDirect = "^0xFF82BBEE"       -- UI 列表中“直接入队”队友名字的颜色
 QSwap_ColorDialog = ""         -- UI 列表中“对话入队”队友名字保持原色（留空即可）
 QSwap_CombatRange = 700        -- 战斗检测半径（像素，448 为原版角色标准视野范围）
 
